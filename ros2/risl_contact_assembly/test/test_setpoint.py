@@ -168,7 +168,7 @@ def test_compare_reports_per_step_deltas() -> None:
         "gripper_measured_mm": 15.8,
         "wrench": None,
     }
-    sim = [record | {"run_label": "sim"}]
+    plan = [record | {"run_label": "plan"}]
     real = [
         record
         | {
@@ -179,8 +179,8 @@ def test_compare_reports_per_step_deltas() -> None:
         },
         record | {"run_label": "real", "step": "brick: release"},
     ]
-    lines = compare(sim, real)
-    assert lines[0] == "reference: sim, other: real"
+    lines = compare(plan, real)
+    assert lines[0] == "reference: plan, other: real"
     assert "[1.0, 0.0, 2.0]" in lines[2]
     assert "0.50" in lines[2]
     assert "5.00" in lines[2]

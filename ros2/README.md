@@ -107,8 +107,9 @@ measured: see the checks in [LAB_QUICKSTART.md](LAB_QUICKSTART.md).
   height and approaches are vertical. Speed is capped in code at 50 mm/s, and
   10 mm/s near contact.
 - `step_log:=<file>` writes one JSON line per step: commanded and achieved
-  tool0, error, wrench, gripper widths, labelled `sim` (dry run), `mock` or
-  `real`. `compare_step_logs a.jsonl b.jsonl` prints per-step differences.
+  tool0, error, wrench, gripper widths, labelled `plan` (dry run, planned
+  joints only), `mock` or `real`. `compare_step_logs a.jsonl b.jsonl` prints
+  per-step differences.
 - Motion needs `execute:=true` and Enter before every step. A run aborts on
   Ctrl-C, an unexpected gripper width, a timeout, lost feedback, a target or
   tool outside the workspace box, or contact while picking.

@@ -5,10 +5,10 @@ prints the result without commanding anything. ``execute`` is required for
 motion. Frames and units follow ``planner``.
 
 The optional step log gets one JSON line per step, labelled by ``run_label``:
-``sim`` for a dry run (achieved pose = the planned joints' forward
-kinematics, nothing commanded), ``mock`` on fake hardware, ``real`` on the
-robot. Poses are ``tool0`` in ``base``; achieved poses are forward kinematics
-of ``/joint_states``.
+``plan`` for a dry run (achieved pose = forward kinematics of the planned
+joints; nothing is commanded and nothing is simulated), ``mock`` on fake
+hardware, ``real`` on the robot. Poses are ``tool0`` in ``base``; achieved
+poses are forward kinematics of ``/joint_states``.
 """
 
 import json
@@ -163,7 +163,7 @@ class Executor:
         self.confirm = confirm
         self.log = log
         self.step_log = step_log
-        self.run_label = "sim" if not execute else "mock" if fake_hardware else "real"
+        self.run_label = "plan" if not execute else "mock" if fake_hardware else "real"
         self.start_s = 0.0
 
     def read(

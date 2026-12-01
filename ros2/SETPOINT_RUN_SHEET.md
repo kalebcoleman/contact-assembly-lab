@@ -97,7 +97,7 @@ L="ros2 launch risl_contact_assembly pick_place.launch.py robot_ip:=192.168.1.11
 
 **2. Dry run.** Jog the arm above the table inside the box, tool down. `$L`
 plans every move from the current joints, prints the nine steps and commands
-nothing. Its step log (`setpoint-steps-<time>.jsonl`, label `sim`) is the
+nothing. Its step log (`setpoint-steps-<time>.jsonl`, label `plan`) is the
 reference for step 4.
 
 **3. Execute.** Operator at the e-stop, pendant speed slider at 50 %.
@@ -107,7 +107,7 @@ descends and aborts at the grasp.
 
 **4. Compare.**
 `ros2 run risl_contact_assembly compare_step_logs <dry>.jsonl <real>.jsonl`
-prints per step the commanded-vs-achieved error, achieved real − sim in mm,
+prints per step the commanded-vs-achieved error, achieved real − plan in mm,
 gripper width and force differences.
 
 The run aborts and stops the arm on Ctrl-C, a wrong gripper width (missed or

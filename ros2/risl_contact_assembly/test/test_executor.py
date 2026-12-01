@@ -246,7 +246,7 @@ def test_dry_run_commands_nothing(tmp_path: Path) -> None:
         forward_kinematics(dh_params, START_JOINTS)[:3, 3]
     )
     records = [json.loads(line) for line in run.step_log.read_text().splitlines()]
-    assert {record["run_label"] for record in records} == {"sim"}
+    assert {record["run_label"] for record in records} == {"plan"}
     assert [record["step"] for record in records] == [
         step.label for step in run.plan.steps
     ]

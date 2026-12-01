@@ -1,4 +1,4 @@
-"""Print per-step differences between two step logs, e.g. sim or mock vs real.
+"""Print per-step differences between two step logs, e.g. plan or mock vs real.
 
     compare_step_logs reference.jsonl other.jsonl
 
