@@ -1,0 +1,48 @@
+[INFO] [fake_gripper-6]: process started with pid [38813]
+[INFO] [cell_viewer-7]: process started with pid [38815]
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] [INFO] [1796092836.037483261] [simulation_node]: UR5e mirror ready; RG2 uses schematic geometry, calibrated fingertip reach, and measured width feedback. Awaiting joint states.
+[INFO] [assembly_executor-9]: process started with pid [38976]
+[assembly_executor-9] [INFO] [1796092844.318394909] [assembly_executor]: setpoint <install>/share/risl_contact_assembly/config/setpoint.yaml; step log <repo>/ros2/evidence/setpoint-mock/MOCK-execute-steps.jsonl
+[assembly_executor-9] [INFO] [1796092845.320905507] [assembly_executor]:   1. brick: open gripper: gripper to 23.8 mm, must report 23.8 mm
+[assembly_executor-9] [INFO] [1796092845.464769951] [assembly_executor]:   2. brick: move above pick: to [-450.0, -350.0, 171.4] mm in 13.8 s
+[assembly_executor-9] [INFO] [1796092845.524574268] [assembly_executor]:   3. brick: descend to pick: to [-450.0, -350.0, 68.2] mm in 5.3 s
+[assembly_executor-9] [INFO] [1796092845.524804388] [assembly_executor]:   4. brick: grasp: gripper to 11.8 mm, must report 15.8 mm
+[assembly_executor-9] [INFO] [1796092845.583179939] [assembly_executor]:   5. brick: lift: to [-450.0, -350.0, 171.4] mm in 5.3 s
+[assembly_executor-9] [INFO] [1796092845.624672522] [assembly_executor]:   6. brick: move above place: to [-298.0, -330.0, 171.4] mm in 3.6 s
+[assembly_executor-9] [INFO] [1796092845.701796666] [assembly_executor]:   7. brick: descend and seat: to [-298.0, -330.0, 70.9] mm in 5.4 s
+[assembly_executor-9] [INFO] [1796092845.703069352] [assembly_executor]:   8. brick: release: gripper to 23.8 mm, must report 23.8 mm
+[assembly_executor-9] [INFO] [1796092845.777270899] [assembly_executor]:   9. brick: retreat: to [-298.0, -330.0, 171.4] mm in 5.3 s
+[assembly_executor-9] [INFO] [1796092845.777503598] [assembly_executor]: 9 steps, 39 s of motion, travel height z = 0.171 m; every move is reachable
+>>> [1/9] brick: open gripper - Enter to go, Ctrl-C to abort: [assembly_executor-9] [INFO] [1796092845.778665556] [assembly_executor]: pendant speed slider: 100% of the planned speed
+[assembly_executor-9] [INFO] [1796092846.279602241] [assembly_executor]: [1/9] brick: open gripper
+>>> [2/9] brick: move above pick - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092847.783818441] [assembly_executor]: [2/9] brick: move above pick
+>>> [3/9] brick: descend to pick - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092862.306753313] [assembly_executor]: [3/9] brick: descend to pick
+>>> [4/9] brick: grasp - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092868.257668270] [assembly_executor]: [4/9] brick: grasp
+>>> [5/9] brick: lift - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092869.761140943] [assembly_executor]: [5/9] brick: lift
+>>> [6/9] brick: move above place - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092875.777648768] [assembly_executor]: [6/9] brick: move above place
+>>> [7/9] brick: descend and seat - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092880.488959188] [assembly_executor]: [7/9] brick: descend and seat
+>>> [8/9] brick: release - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092887.092864459] [assembly_executor]: [8/9] brick: release
+>>> [9/9] brick: retreat - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796092888.597118446] [assembly_executor]: [9/9] brick: retreat
+[assembly_executor-9] [INFO] [1796092894.135632805] [assembly_executor]: assembly complete
+[INFO] [assembly_executor-9]: process has finished cleanly [pid 38976]
+[INFO] [cell_viewer-7]: sending signal 'SIGINT' to process[cell_viewer-7]
+[INFO] [fake_gripper-6]: sending signal 'SIGINT' to process[fake_gripper-6]
+[cell_viewer-7] CONTACT SUMMARY: 0 contact pairs in 1748 checked poses (clearance 10 mm)
+[INFO] [cell_viewer-7]: process has finished cleanly [pid 38815]
+[INFO] [fake_gripper-6]: process has finished cleanly [pid 38813]
+[ERROR] [ros2_control_node-1]: process[ros2_control_node-1] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[ERROR] [ros2_control_node-1]: process has died [pid 38803, exit code -15, cmd '/opt/ros/humble/lib/controller_manager/ros2_control_node --ros-args --params-file /tmp/launch_params_sc68_kc_ --params-file /opt/ros/humble/share/ur_robot_driver/config/ur5e_update_rate.yaml --params-file /tmp/launch_params_q_h315tf --params-file /tmp/launch_params_ybutz0y1'].
