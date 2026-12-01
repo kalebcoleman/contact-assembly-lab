@@ -2,8 +2,10 @@
 
 ``assembly.launch.py`` with ``setpoint_file`` set: the same driver, gripper,
 dry-run default, ``execute:=true`` opt-in, per-step Enter and guards. Every
-other ``assembly.launch.py`` argument passes through, ``robot_ip`` included,
-which stays required. The cell viewer draws no baseplate here.
+other ``assembly.launch.py`` argument passes through. ``robot_ip`` is
+declared here again, still without a default, because an include checks its
+required arguments only against what it is given. The cell viewer draws no
+baseplate here.
 """
 
 from launch import LaunchDescription
@@ -23,6 +25,9 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
             DeclareLaunchArgument(
+                "robot_ip", description="Robot address; unused with fake hardware."
+            ),
+            DeclareLaunchArgument(
                 "setpoint_file",
                 default_value=PathJoinSubstitution([share, "config", "setpoint.yaml"]),
                 description="Pick pose, place pose and limits.",
@@ -32,6 +37,7 @@ def generate_launch_description() -> LaunchDescription:
                     PathJoinSubstitution([share, "launch", "assembly.launch.py"])
                 ),
                 launch_arguments={
+                    "robot_ip": LaunchConfiguration("robot_ip"),
                     "setpoint_file": LaunchConfiguration("setpoint_file"),
                     "positions_file": "",
                 }.items(),
