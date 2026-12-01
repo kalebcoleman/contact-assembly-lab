@@ -78,7 +78,7 @@ Ten bricks: four legs, a wide body bridging them, a neck, head and tail.
 - **Weakest planned joint:** 4 studs.
 - **Builds with:** the controller defaults.
 - **Runs at these settings:** 3, 3 completed. Latest: completed, 10/10 connected.
-- **Media:** [video (MP4)](media/dog_breakage_on.mp4) · [GIF](media/dog_breakage_on.gif) · [config](../experiments/ur5e_structures/dog.json)
+- **Media:** [video (MP4)](media/dog_breakage_on.mp4) · [GIF](https://github.com/kalebcoleman/contact-assembly-lab/releases/download/media-2026-11/dog_breakage_on.gif) · [config](../experiments/ur5e_structures/dog.json)
 
 ### <a id="bridge"></a>Arch bridge
 

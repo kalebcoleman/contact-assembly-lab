@@ -47,7 +47,7 @@ The simulator also reported that its optional ROS 2 bridge could not load
 `libament_index_cpp.so`. The assembly completed without that bridge; this
 experiment does not use ROS 2.
 
-- [Full-window video](evidence/ur5e-baseplate-assembly.mp4) (no audio)
+- [Full-window video](https://github.com/kalebcoleman/contact-assembly-lab/releases/download/media-2026-11/ur5e-baseplate-assembly.mp4) (no audio)
 - [Pressing frame](evidence/ur5e-baseplate-press.png) and [final assembly](evidence/ur5e-baseplate-result.png)
 - [Physics connections](evidence/ur5e-baseplate-connections.json), [first run](evidence/ur5e-baseplate-log.txt), and [replay](evidence/ur5e-baseplate-room-replay.txt)
 - [Full run data](evidence/ur5e-baseplate-run.jsonl.gz)

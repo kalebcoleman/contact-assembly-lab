@@ -54,7 +54,7 @@ The configuration is in `experiments/ur5e_lego/configs/ur5e_lego.json`; it conta
 default MCP location and brick positions.
 
 On 2026-10-31, the transfer succeeded in Simple Room; the brick settled at
-(-0.24955, -0.34889, -0.08547) m. [Video](evidence/ur5e-transfer-room.mp4),
+(-0.24955, -0.34889, -0.08547) m. [Video](https://github.com/kalebcoleman/contact-assembly-lab/releases/download/media-2026-11/ur5e-transfer-room.mp4),
 [final frame](evidence/ur5e-transfer-room-result.png), and
 [run log](evidence/ur5e-transfer-room-log.txt) record this run. The
 [full run data](evidence/ur5e-transfer-run.jsonl.gz) includes the robot,

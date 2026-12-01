@@ -32,7 +32,7 @@ was 1.53–1.92 mm; the simulation still corrects that position when making a
 connection. USD poses can update at the render rate. This is one fixed-scene
 simulation trial, not a physical calibration or measured success rate.
 
-- [Video with settings visible](evidence/ur5e-stack-four-room.mp4) and
+- [Video with settings visible](https://github.com/kalebcoleman/contact-assembly-lab/releases/download/media-2026-11/ur5e-stack-four-room.mp4) and
   [completed stack](evidence/ur5e-stack-four-result.png)
 - [Connection check](evidence/ur5e-stack-four-connections.json) and
   [phase and error summary](evidence/ur5e-stack-four-summary.json)
