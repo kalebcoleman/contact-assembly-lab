@@ -7,8 +7,16 @@ From the repository root, run:
     python3 experiments/ur5e_dashboard/server.py
 
 Open `http://127.0.0.1:8765` and select a run. The committed example recordings
-and videos appear immediately. The server uses only the Python standard library;
+appear immediately. The server uses only the Python standard library;
 Isaac Sim does not need to be running. Stop the server with Ctrl+C.
+
+The curated evidence videos are not tracked in git. They are published as
+assets of the
+[`media-2026-11` release](https://github.com/kalebcoleman/contact-assembly-lab/releases/tag/media-2026-11).
+Without them the dashboard still works and shows "No video available". To
+restore them, run this from the repository root:
+
+    gh release download media-2026-11 -R kalebcoleman/contact-assembly-lab -p 'ur5e-*.mp4' -D experiments/ur5e_lego/docs/evidence
 
 To inspect recordings in another checkout, or choose a different local port:
 

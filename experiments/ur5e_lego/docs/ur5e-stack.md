@@ -34,7 +34,7 @@ rate. These results are not a statistical success rate or a physical-force
 calibration; hardware would need measured brick and support poses to perform
 the same correction.
 
-- [Video](evidence/ur5e-stack-room.mp4) and [final scene](evidence/ur5e-stack-trial-01.png)
+- [Video](https://github.com/kalebcoleman/contact-assembly-lab/releases/download/media-2026-11/ur5e-stack-room.mp4) and [final scene](evidence/ur5e-stack-trial-01.png)
 - [First trial log](evidence/ur5e-stack-trial-01.txt) and [connection query](evidence/ur5e-stack-connections-01.json)
 - [Second trial log](evidence/ur5e-stack-trial-02.txt) and [connection query](evidence/ur5e-stack-connections-02.json)
 - [Alignment comparison](evidence/ur5e-stack-alignment-comparison.json) and [full run data](evidence/ur5e-stack-run.jsonl.gz)
@@ -62,7 +62,7 @@ connection and no red-to-blue connection. The timeline was still playing after
 the reported failure, so it was paused before restoring the normal 1 N
 requirement. This checks rejection and reporting under an
 artificial threshold; it does not model or measure physical brick breakage.
-[Video](evidence/ur5e-stack-rejection-room.mp4), [injection settings](evidence/ur5e-stack-failure-injection.json),
+[Video](https://github.com/kalebcoleman/contact-assembly-lab/releases/download/media-2026-11/ur5e-stack-rejection-room.mp4), [injection settings](evidence/ur5e-stack-failure-injection.json),
 [failure log](evidence/ur5e-stack-failure.txt),
 [post-failure graph](evidence/ur5e-stack-failure-result.json), and
 [restored threshold](evidence/ur5e-stack-threshold-restored.json). The
