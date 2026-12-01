@@ -148,8 +148,9 @@ def generate_launch_description() -> LaunchDescription:
             ),
             DeclareLaunchArgument(
                 "bench_offset_m",
-                default_value="[0.0, 0.0, 0.0]",
-                description="Viewer: bench shift from its CAD pose, [x, y, z] in base.",
+                default_value="[0.0, 0.0, 0.0855]",
+                description="Viewer: bench shift from its CAD pose, [x, y, z] in "
+                "base. The default puts the tabletop on Max's table plane, z = 0.",
             ),
             DeclareLaunchArgument(
                 "contact_report",

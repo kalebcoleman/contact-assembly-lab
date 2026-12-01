@@ -90,7 +90,8 @@ status 1 if there was any contact.
 
 The bench is one box per Vention part, converted from the lab's `vention.usd`
 by `scene/convert_cell.py`; the USD itself is not redistributable and is not
-in this repository. Its pose comes from the Isaac twin and has not been
+in this repository. Its pose comes from the Isaac twin, raised 85.5 mm by
+default so the tabletop sits on Max's table plane, `base` z = 0; neither is
 measured: see the checks in [LAB_QUICKSTART.md](LAB_QUICKSTART.md).
 
 ## How it behaves

@@ -105,7 +105,9 @@ class CellViewer(simulation_node.SimulationNode):
     - ``clearance_m``: the arm and gripper body are reported when closer than
       this to the cell. The fingers are reported only when they touch it.
     - ``bench_offset_m``: shift of the bench from its CAD pose, ``[x, y, z]``
-      in ``base``; x follows the linear axis the robot rides on.
+      in ``base``; x follows the linear axis the robot rides on. The default
+      z raises the CAD tabletop (z = -0.0855) to Max Gao's table plane,
+      ``base`` z = 0.
     - ``positions_file``: positions YAML whose taught baseplate is drawn
       (display only, no collision); empty draws none.
     - ``contact_report``: JSON file written at exit; empty writes none.
@@ -123,7 +125,9 @@ class CellViewer(simulation_node.SimulationNode):
         ):
             super().__init__()
         self.clearance_m = self.declare_parameter("clearance_m", 0.01).value
-        bench_offset_m = self.declare_parameter("bench_offset_m", [0.0, 0.0, 0.0]).value
+        bench_offset_m = self.declare_parameter(
+            "bench_offset_m", [0.0, 0.0, 0.0855]
+        ).value
         positions_file = self.declare_parameter("positions_file", "").value
         self.contact_report = self.declare_parameter("contact_report", "").value
         # Closest approach per (robot body, cell part), metres; negative is
