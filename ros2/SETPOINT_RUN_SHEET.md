@@ -16,18 +16,20 @@ Everything you edit on site is in that one file.
 | Key | Default | Unit, frame |
 |---|---|---|
 | `frame` | `base` | `base` = pendant Base feature; `base_link` = `base` rotated π about Z, so (x, y) change sign |
-| `pick` | xyz [-0.450, -0.350, 0.0682], rpy [0, 180, 0] | tool0, m and deg |
-| `place` | xyz [-0.298, -0.330, 0.0714], rpy [0, 180, 0] | tool0, m and deg |
+| `pick` | xyz [-0.450, -0.350, 0.1536], rpy [0, 180, 0] | tool0, m and deg |
+| `place` | xyz [-0.298, -0.330, 0.1568], rpy [0, 180, 0] | tool0, m and deg |
 | `motion.travel_clearance_m` | 0.10 | approach height above the higher pose |
 | `safety.press_force_n`, `press_overtravel_m` | 20 N, 0.0005 m | press limit, depth below `place` |
-| `safety.workspace_min_m` / `max_m` | [-0.50, -0.60, 0.066] / [0.20, -0.20, 0.45] | box, its floor is the min Z |
+| `safety.workspace_min_m` / `max_m` | [-0.50, -0.60, 0.1516] / [0.20, -0.20, 0.45] | box, its floor is the min Z |
 | `gripper.open_mm`, `grasp_command_mm`, `held_width_mm` | 23.8, 11.8, 15.8 | mm; sent as tenths of a mm |
 
-The defaults come from the Isaac simulation (case C01, brick 1), whose world
-frame is `base`, so no transform is applied: brick centre (-0.450, -0.350),
-target studs [3, 8] on the 20x20 plate at (-0.25, -0.33), tabletop
-z = -0.0855 m. Tool0 heights use the real RG2 reach (0.1506 m), not the Isaac
-gripper model. The YAML header gives every source. **They are not lab
+Heights follow Max's cell: the table plane at `base` z = 0 (his gripper
+controller, camera localizer and MuJoCo viewer all use it) and his measured
+RG2 reach, 0.1506 m at a 15.8 mm opening. Max has no LEGO poses, so x and y
+come from the Isaac simulation (case C01, brick 1), whose world frame is
+`base`: brick centre (-0.450, -0.350), target studs [3, 8] on the 20x20 plate
+at (-0.25, -0.33). The Isaac twin's own tabletop, z = -0.0855 m, is CAD and is
+not used. The YAML header gives every source. **They are not lab
 measurements.**
 
 ## Once, on the laptop
@@ -49,6 +51,8 @@ Rehearse without the robot (nothing connects to `robot_ip`):
 M="ros2 launch risl_contact_assembly pick_place.launch.py robot_ip:=0.0.0.0 use_fake_hardware:=true"
 $M                       # dry run
 $M execute:=true         # mock arm, Enter at each step
+# MuJoCo cell viewer with the twin's bench raised to Max's table plane, z = 0:
+$M execute:=true viewer:=true bench_offset_m:="[0.0, 0.0, 0.0855]"
 ```
 
 ## At the lab, in this order
@@ -80,6 +84,10 @@ L="ros2 launch risl_contact_assembly pick_place.launch.py robot_ip:=192.168.1.11
   read `--name place`.
 - Check the fingers close along the brick's short side at both poses; if not,
   change the yaw of both poses by 90 degrees.
+- Table height: with the tool straight down and the fingers closed on a
+  brick lying on the table, the read tool0 z minus 0.1506 m should be about
+  +0.003 m (Max's table plane, `base` z = 0). If it is far off, the cell is not
+  as Max's code assumes; stop and re-check before changing anything else.
 - Workspace box: floor 2 mm below the pick z, ceiling above
   pick/place z + 0.10, x and y around both poses and the start pose.
 - Press: keep `press_force_n` at 20 N or lower and `press_overtravel_m` at

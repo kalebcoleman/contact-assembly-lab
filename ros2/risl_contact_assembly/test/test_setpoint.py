@@ -9,6 +9,7 @@ from risl_contact_assembly.compare_step_logs import compare
 from risl_contact_assembly.planner import plan_pick_and_place
 from risl_contact_assembly.read_tcp_pose import pose_entry
 from risl_contact_assembly.setpoint import BASE_FROM_BASE_LINK, load_setpoint
+from risl_ur.custom_libraries.gripper_geometry import gripper_width_to_reach
 from scipy.spatial.transform import Rotation
 
 SETPOINT = Path(__file__).resolve().parents[1] / "config" / "setpoint.yaml"
@@ -37,10 +38,14 @@ def edited(tmp_path: Path, **changes: object) -> Path:
 
 
 def test_defaults_are_the_simulated_poses_in_base() -> None:
-    """Defaults: Isaac case C01 brick centre and target, tool straight down."""
+    """Defaults: Isaac C01 x, y; heights from Max's table plane and RG2 reach."""
     setpoint = load_setpoint(SETPOINT)
-    assert setpoint.pick[:3, 3] == pytest.approx([-0.450, -0.350, 0.0682])
-    assert setpoint.place[:3, 3] == pytest.approx([-0.298, -0.330, 0.0714])
+    assert setpoint.pick[:3, 3] == pytest.approx([-0.450, -0.350, 0.1536])
+    assert setpoint.place[:3, 3] == pytest.approx([-0.298, -0.330, 0.1568])
+    # Fingertips 3 mm above the brick bottom on Max's table plane, base z = 0,
+    # with risl_ur's measured reach at the 15.8 mm grasp opening.
+    reach_m = gripper_width_to_reach(158)
+    assert setpoint.pick[2, 3] == pytest.approx(0.003 + reach_m, abs=5e-5)
     for pose in (setpoint.pick, setpoint.place):
         assert pose[:3, 2] == pytest.approx([0.0, 0.0, -1.0])
     # The place is one baseplate (3.2 mm) above the pick: both on the tabletop.
@@ -98,7 +103,7 @@ def test_base_link_file_loads_to_the_same_base_poses(tmp_path: Path) -> None:
         ({"gripper__open_mm": 150.0}, "open_mm"),
         ({"gripper__grasp_command_mm": 15.0}, "gripper widths"),
         ({"gripper__open_mm": 17.0}, "gripper widths"),
-        ({"safety__workspace_min_m": [0.3, -0.6, 0.066]}, "workspace_min_m"),
+        ({"safety__workspace_min_m": [0.3, -0.6, 0.1516]}, "workspace_min_m"),
     ],
 )
 def test_unsafe_or_ambiguous_values_are_refused(
@@ -126,10 +131,10 @@ def test_plan_is_the_nine_step_pick_and_place() -> None:
         "release",
         "retreat",
     ]
-    assert plan.travel_z_m == pytest.approx(0.0714 + 0.10)
+    assert plan.travel_z_m == pytest.approx(0.1568 + 0.10)
     seat = plan.steps[6].moves[-1]
     assert seat.contact == "seat"
-    assert seat.pose[2, 3] == pytest.approx(0.0714 - 0.0005)
+    assert seat.pose[2, 3] == pytest.approx(0.1568 - 0.0005)
     assert plan.steps[3].gripper_mm == 11.8
     assert plan.steps[3].expected_mm == 15.8
 
@@ -137,7 +142,7 @@ def test_plan_is_the_nine_step_pick_and_place() -> None:
 def test_target_outside_the_box_is_refused(tmp_path: Path) -> None:
     """A place pose below the workspace floor fails planning."""
     setpoint = load_setpoint(
-        edited(tmp_path, place={"xyz_m": [-0.3, -0.33, 0.05], "rpy_deg": [0, 180, 0]})
+        edited(tmp_path, place={"xyz_m": [-0.3, -0.33, 0.14], "rpy_deg": [0, 180, 0]})
     )
     with pytest.raises(ValueError, match="outside the workspace box"):
         plan_pick_and_place([setpoint.pick_place()], setpoint.motion, setpoint.safety)
@@ -145,9 +150,9 @@ def test_target_outside_the_box_is_refused(tmp_path: Path) -> None:
 
 def test_pose_entry_converts_a_controller_pose() -> None:
     """A tool pointing straight down prints rpy [180, 0, 0] or equivalent."""
-    entry = pose_entry([-0.45, -0.35, 0.0682, 0.0, np.pi, 0.0])
+    entry = pose_entry([-0.45, -0.35, 0.1536, 0.0, np.pi, 0.0])
     document = yaml.safe_load(f"pick: {entry}")["pick"]
-    assert document["xyz_m"] == pytest.approx([-0.45, -0.35, 0.0682])
+    assert document["xyz_m"] == pytest.approx([-0.45, -0.35, 0.1536])
     rotation = Rotation.from_euler("xyz", document["rpy_deg"], degrees=True)
     assert rotation.as_matrix() == pytest.approx(
         Rotation.from_rotvec([0.0, np.pi, 0.0]).as_matrix(), abs=1e-6

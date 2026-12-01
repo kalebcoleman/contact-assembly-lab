@@ -1,0 +1,49 @@
+[INFO] [fake_gripper-6]: process started with pid [43949]
+[INFO] [cell_viewer-7]: process started with pid [43951]
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] WARNING: Geom with duplicate name '' encountered in URDF, creating an unnamed geom.
+[cell_viewer-7] [INFO] [1796093620.103754673] [simulation_node]: UR5e mirror ready; RG2 uses schematic geometry, calibrated fingertip reach, and measured width feedback. Awaiting joint states.
+[INFO] [assembly_executor-9]: process started with pid [44114]
+[assembly_executor-9] [INFO] [1796093628.452437427] [assembly_executor]: setpoint <install>/share/risl_contact_assembly/config/setpoint.yaml; step log <scratch>/setpoint-steps-20261130-195348.jsonl
+[assembly_executor-9] [INFO] [1796093629.456098941] [assembly_executor]:   1. brick: open gripper: gripper to 23.8 mm, must report 23.8 mm
+[assembly_executor-9] [INFO] [1796093629.674934718] [assembly_executor]:   2. brick: move above pick: to [-450.0, -350.0, 256.8] mm in 13.3 s
+[assembly_executor-9] [INFO] [1796093629.786660447] [assembly_executor]:   3. brick: descend to pick: to [-450.0, -350.0, 153.6] mm in 5.3 s
+[assembly_executor-9] [INFO] [1796093629.788267903] [assembly_executor]:   4. brick: grasp: gripper to 11.8 mm, must report 15.8 mm
+[assembly_executor-9] [INFO] [1796093629.865991512] [assembly_executor]:   5. brick: lift: to [-450.0, -350.0, 256.8] mm in 5.3 s
+[assembly_executor-9] [INFO] [1796093629.913881190] [assembly_executor]:   6. brick: move above place: to [-298.0, -330.0, 256.8] mm in 3.6 s
+[assembly_executor-9] [INFO] [1796093629.976014762] [assembly_executor]:   7. brick: descend and seat: to [-298.0, -330.0, 156.3] mm in 5.4 s
+[assembly_executor-9] [INFO] [1796093629.976234949] [assembly_executor]:   8. brick: release: gripper to 23.8 mm, must report 23.8 mm
+[assembly_executor-9] [INFO] [1796093630.040238485] [assembly_executor]:   9. brick: retreat: to [-298.0, -330.0, 256.8] mm in 5.3 s
+[assembly_executor-9] [INFO] [1796093630.040476384] [assembly_executor]: 9 steps, 38 s of motion, travel height z = 0.257 m; every move is reachable
+>>> [1/9] brick: open gripper - Enter to go, Ctrl-C to abort: [assembly_executor-9] [INFO] [1796093630.040852843] [assembly_executor]: pendant speed slider: 100% of the planned speed
+[assembly_executor-9] [INFO] [1796093630.541950210] [assembly_executor]: [1/9] brick: open gripper
+>>> [2/9] brick: move above pick - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093632.046206142] [assembly_executor]: [2/9] brick: move above pick
+>>> [3/9] brick: descend to pick - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093646.079014151] [assembly_executor]: [3/9] brick: descend to pick
+[cell_viewer-7] [WARN] [1796093651.381151198] [simulation_node]: CONTACT: rg2_left_finger is -0.1 mm from cell part imported_PANEL_B2F52AEB2A0D_804849_271 (negative is penetration)
+>>> [4/9] brick: grasp - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093652.112659626] [assembly_executor]: [4/9] brick: grasp
+>>> [5/9] brick: lift - Enter to go, Ctrl-C to abort: [cell_viewer-7] [WARN] [1796093653.381913196] [simulation_node]: CONTACT: rg2_left_finger is -1.1 mm from cell part imported_PANEL_B2F52AEB2A0D_804849_271 (negative is penetration)
+[assembly_executor-9] [INFO] [1796093653.618619978] [assembly_executor]: [5/9] brick: lift
+>>> [6/9] brick: move above place - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093659.606293237] [assembly_executor]: [6/9] brick: move above place
+>>> [7/9] brick: descend and seat - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093664.299750683] [assembly_executor]: [7/9] brick: descend and seat
+>>> [8/9] brick: release - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093670.870783095] [assembly_executor]: [8/9] brick: release
+>>> [9/9] brick: retreat - Enter to go, Ctrl-C to abort: 
+[assembly_executor-9] [INFO] [1796093672.374301752] [assembly_executor]: [9/9] brick: retreat
+[assembly_executor-9] [INFO] [1796093677.960641003] [assembly_executor]: assembly complete
+[INFO] [assembly_executor-9]: process has finished cleanly [pid 44114]
+[INFO] [cell_viewer-7]: sending signal 'SIGINT' to process[cell_viewer-7]
+[INFO] [fake_gripper-6]: sending signal 'SIGINT' to process[fake_gripper-6]
+[cell_viewer-7] CONTACT SUMMARY: 2 contact pairs in 1742 checked poses (clearance 10 mm)
+[cell_viewer-7]   rg2_left_finger - imported_PANEL_B2F52AEB2A0D_804849_271: -1.06 mm
+[cell_viewer-7]   rg2_right_finger - imported_PANEL_B2F52AEB2A0D_804849_271: -1.06 mm
+[ERROR] [cell_viewer-7]: process has died [pid 43951, exit code 1, cmd '<ws>/install/risl_contact_assembly/lib/risl_contact_assembly/cell_viewer --ros-args --params-file /tmp/launch_params_iv8f7izm'].
+[INFO] [fake_gripper-6]: process has finished cleanly [pid 43949]

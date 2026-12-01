@@ -530,5 +530,5 @@ def test_setpoint_runs_the_full_sequence_or_stops_at_a_missed_grasp(
         assert len(prompts) == 4
     records = [json.loads(line) for line in step_log.read_text().splitlines()]
     pick = next(record for record in records if record["step"].endswith("to pick"))
-    assert pick["commanded_xyz_m"] == pytest.approx([-0.45, -0.35, 0.0682])
+    assert pick["commanded_xyz_m"] == pytest.approx([-0.45, -0.35, 0.1536])
     assert pick["position_error_mm"] < 0.1

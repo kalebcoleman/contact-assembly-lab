@@ -1,19 +1,17 @@
-[INFO] [fake_gripper-6]: process started with pid [38584]
-[INFO] [assembly_executor-8]: process started with pid [38742]
-[assembly_executor-8] [INFO] [1796092820.675989991] [assembly_executor]: setpoint <install>/share/risl_contact_assembly/config/setpoint.yaml; step log <repo>/ros2/evidence/setpoint-mock/MOCK-dry-run-steps.jsonl
-[assembly_executor-8] [INFO] [1796092820.676729061] [assembly_executor]:   1. brick: open gripper: gripper to 23.8 mm, must report 23.8 mm
-[assembly_executor-8] [INFO] [1796092820.819952478] [assembly_executor]:   2. brick: move above pick: to [-450.0, -350.0, 171.4] mm in 13.8 s
-[assembly_executor-8] [INFO] [1796092820.871077424] [assembly_executor]:   3. brick: descend to pick: to [-450.0, -350.0, 68.2] mm in 5.3 s
-[assembly_executor-8] [INFO] [1796092820.871807561] [assembly_executor]:   4. brick: grasp: gripper to 11.8 mm, must report 15.8 mm
-[assembly_executor-8] [INFO] [1796092820.912932023] [assembly_executor]:   5. brick: lift: to [-450.0, -350.0, 171.4] mm in 5.3 s
-[assembly_executor-8] [INFO] [1796092820.948463751] [assembly_executor]:   6. brick: move above place: to [-298.0, -330.0, 171.4] mm in 3.6 s
-[assembly_executor-8] [INFO] [1796092820.999865373] [assembly_executor]:   7. brick: descend and seat: to [-298.0, -330.0, 70.9] mm in 5.4 s
-[assembly_executor-8] [INFO] [1796092821.000213072] [assembly_executor]:   8. brick: release: gripper to 23.8 mm, must report 23.8 mm
-[assembly_executor-8] [INFO] [1796092821.055730812] [assembly_executor]:   9. brick: retreat: to [-298.0, -330.0, 171.4] mm in 5.3 s
-[assembly_executor-8] [INFO] [1796092821.056528431] [assembly_executor]: 9 steps, 39 s of motion, travel height z = 0.171 m; every move is reachable
-[assembly_executor-8] [INFO] [1796092821.058849282] [assembly_executor]: DRY RUN: nothing was commanded. Add execute:=true to move.
-[INFO] [assembly_executor-8]: process has finished cleanly [pid 38742]
+[INFO] [fake_gripper-6]: process started with pid [43037]
+[INFO] [assembly_executor-8]: process started with pid [43163]
+[assembly_executor-8] [INFO] [1796093511.047075116] [assembly_executor]: setpoint <install>/share/risl_contact_assembly/config/setpoint.yaml; step log <repo>/ros2/evidence/setpoint-mock/MOCK-dry-run-steps.jsonl
+[assembly_executor-8] [INFO] [1796093511.047829591] [assembly_executor]:   1. brick: open gripper: gripper to 23.8 mm, must report 23.8 mm
+[assembly_executor-8] [INFO] [1796093511.160773428] [assembly_executor]:   2. brick: move above pick: to [-450.0, -350.0, 256.8] mm in 13.3 s
+[assembly_executor-8] [INFO] [1796093511.209426947] [assembly_executor]:   3. brick: descend to pick: to [-450.0, -350.0, 153.6] mm in 5.3 s
+[assembly_executor-8] [INFO] [1796093511.209626274] [assembly_executor]:   4. brick: grasp: gripper to 11.8 mm, must report 15.8 mm
+[assembly_executor-8] [INFO] [1796093511.254996505] [assembly_executor]:   5. brick: lift: to [-450.0, -350.0, 256.8] mm in 5.3 s
+[assembly_executor-8] [INFO] [1796093511.289195950] [assembly_executor]:   6. brick: move above place: to [-298.0, -330.0, 256.8] mm in 3.6 s
+[assembly_executor-8] [INFO] [1796093511.338782116] [assembly_executor]:   7. brick: descend and seat: to [-298.0, -330.0, 156.3] mm in 5.4 s
+[assembly_executor-8] [INFO] [1796093511.339169139] [assembly_executor]:   8. brick: release: gripper to 23.8 mm, must report 23.8 mm
+[assembly_executor-8] [INFO] [1796093511.385673999] [assembly_executor]:   9. brick: retreat: to [-298.0, -330.0, 256.8] mm in 5.3 s
+[assembly_executor-8] [INFO] [1796093511.385889772] [assembly_executor]: 9 steps, 38 s of motion, travel height z = 0.257 m; every move is reachable
+[assembly_executor-8] [INFO] [1796093511.387776146] [assembly_executor]: DRY RUN: nothing was commanded. Add execute:=true to move.
+[INFO] [assembly_executor-8]: process has finished cleanly [pid 43163]
 [INFO] [fake_gripper-6]: sending signal 'SIGINT' to process[fake_gripper-6]
-[INFO] [fake_gripper-6]: process has finished cleanly [pid 38584]
-[ERROR] [ros2_control_node-1]: process[ros2_control_node-1] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
-[ERROR] [ros2_control_node-1]: process has died [pid 38574, exit code -15, cmd '/opt/ros/humble/lib/controller_manager/ros2_control_node --ros-args --params-file /tmp/launch_params_x5b4j74w --params-file /opt/ros/humble/share/ur_robot_driver/config/ur5e_update_rate.yaml --params-file /tmp/launch_params__0p23ksf --params-file /tmp/launch_params__vzd7z5k'].
+[INFO] [fake_gripper-6]: process has finished cleanly [pid 43037]

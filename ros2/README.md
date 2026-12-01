@@ -21,7 +21,7 @@ ros2/
   evidence/                  results of the fake-hardware runs
   risl_contact_assembly/     the package
     config/demo_positions.yaml   example taught poses, speeds and limits
-    config/setpoint.yaml         setpoint pick and place poses, from simulation
+    config/setpoint.yaml         setpoint pick and place poses (Max's table, sim x/y)
     structures/                  two small structures to build
     scene/                       MuJoCo work cell and the script that converts it
     launch/                      assembly, pick_place, mock_viewer launch files

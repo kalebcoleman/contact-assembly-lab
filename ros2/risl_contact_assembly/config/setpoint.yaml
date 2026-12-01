@@ -1,7 +1,8 @@
 # Setpoint pick-and-place: one 2x4 brick from where it is placed by hand to
 # one target on the board. Edit this file on site; see ros2/SETPOINT_RUN_SHEET.md.
 #
-# DEFAULTS COME FROM SIMULATION, NOT FROM THE LAB. Re-teach pick and place on
+# DEFAULTS ARE NOT LAB MEASUREMENTS: heights follow Max Gao's cell (risl_ur,
+# risl_simulation), x and y come from simulation. Re-teach pick and place on
 # site before execute:=true.
 #
 # FRAME
@@ -20,27 +21,31 @@
 # pendant and RTDE report is tool0. rpy [0, 180, 0] points the tool straight
 # down.
 #
-# WHERE THE DEFAULTS COME FROM (Isaac case C01, brick 1, 2x4,
+# WHERE THE DEFAULTS COME FROM. Max's measurements win over the Isaac twin.
+# From Max's cell (risl_ur, risl_simulation at the commits in risl.repos):
+#   tabletop            z = 0 in base: the table plane his gripper controller,
+#                       camera localizer and MuJoCo viewer use
+#   RG2 reach           0.1506 m from tool0 to the fingertip edge at a 15.8 mm
+#                       opening, zero TCP, his mounting hardware (GRIPPER_TABLE)
+# From Isaac case C01, brick 1, 2x4 (Max has no LEGO poses;
 # experiments/ur5e_lego/configs/cases/C01.json and
 # experiments/ur5e_lego/docs/evidence/ur5e-case-C01-run.jsonl.gz):
 #   brick centre        x, y = -0.450, -0.350         (C01 brick_positions_xy_m)
 #   baseplate centre    x, y = -0.250, -0.330, 20x20  (C01 baseplate_xy_m)
 #   target              studs [3, 8] from the plate corner; a 2x4 brick
 #                       there has its centre at x, y = -0.298, -0.330
-#   tabletop            z = -0.085475                 (C01 console log)
 #   baseplate top       z = tabletop + 0.0032 (one plate)
 #   fingertips          3 mm above the brick bottom   (tip_clearance_m)
 #   press depth         0.5 mm below the seat         (press_depth_m)
 #   approach            0.10 m above the grasp        (controller.py)
-# tool0 z = fingertip height + 0.1506 m, the real RG2 reach at a 15.8 mm
-# opening from risl_ur's measured GRIPPER_TABLE. The Isaac RG2 model reaches
-# 0.2285 m and sits 13 mm off-axis and 3.9 deg tilted, so its own tool0 targets
-# (pick [-0.450, -0.3367, 0.1461], press [-0.2979, -0.3164, 0.1497]) would
-# leave the real fingers about 78 mm above the brick. The real RG2 is on the
-# flange axis, so tool0 x, y = brick centre x, y.
+# tool0 z = tabletop + plate + 0.003 + 0.1506. The RG2 is on the flange axis,
+# so tool0 x, y = brick centre x, y.
+# Not used: the twin's tabletop z = -0.085475 (CAD, scene/cell.xml) and its RG2
+# model, which reaches 0.2285 m, 13 mm off-axis and 3.9 deg tilted (its tool0
+# targets: pick [-0.450, -0.3367, 0.1461], press [-0.2979, -0.3164, 0.1497]).
 frame: base
-pick: {xyz_m: [-0.450, -0.350, 0.0682], rpy_deg: [0.0, 180.0, 0.0]}
-place: {xyz_m: [-0.298, -0.330, 0.0714], rpy_deg: [0.0, 180.0, 0.0]}
+pick: {xyz_m: [-0.450, -0.350, 0.1536], rpy_deg: [0.0, 180.0, 0.0]}
+place: {xyz_m: [-0.298, -0.330, 0.1568], rpy_deg: [0.0, 180.0, 0.0]}
 
 motion:
   travel_clearance_m: 0.10    # sideways moves run this far above the higher pose
@@ -53,7 +58,7 @@ motion:
 safety:
   # Box the tool0 origin must stay in, in `frame`. Its floor is the minimum
   # flange height: keep it just below the pick pose.
-  workspace_min_m: [-0.50, -0.60, 0.066]
+  workspace_min_m: [-0.50, -0.60, 0.1516]
   workspace_max_m: [0.20, -0.20, 0.45]
   max_tilt_deg: 5.0           # tool axis from straight down; code cap 15
   press_force_n: 20.0         # force change that ends the press and aborts the pick; code cap 40
