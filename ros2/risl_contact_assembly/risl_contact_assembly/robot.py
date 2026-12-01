@@ -6,8 +6,9 @@ Topics and types:
 - ``/speed_scaling_state_broadcaster/speed_scaling`` (Float64): pendant speed
   slider times safety scaling, percent.
 - ``/force_torque_sensor_broadcaster/wrench`` (WrenchStamped): tool force,
-  newtons. Only the magnitude of force changes is used, so its frame is
-  irrelevant.
+  newtons, and torque, newton metres, in the driver's ``tool0_controller``
+  frame. Guards use only the magnitude of force changes, so the frame is
+  irrelevant to them; the step log records the wrench as received.
 - ``/io_and_status_controller/robot_program_running`` (Bool, latched).
 - ``/gripper_command`` (String): ``open``, ``close``, ``query`` or a width in
   tenths of a millimetre.
@@ -81,11 +82,14 @@ class RosRobot:
             WrenchStamped,
             "/force_torque_sensor_broadcaster/wrench",
             lambda message: self.store(
-                "force",
+                "wrench",
                 [
                     message.wrench.force.x,
                     message.wrench.force.y,
                     message.wrench.force.z,
+                    message.wrench.torque.x,
+                    message.wrench.torque.y,
+                    message.wrench.torque.z,
                 ],
             ),
             10,
@@ -125,7 +129,7 @@ class RosRobot:
         """Keep the newest sample of one feedback channel with its arrival time.
 
         Args:
-            name: Channel key: ``joints``, ``speed``, ``force`` or ``gripper``.
+            name: Channel key: ``joints``, ``speed``, ``wrench`` or ``gripper``.
             values: Sample values.
         """
         self.samples[name] = (monotonic(), np.array(values, dtype=float))
@@ -192,7 +196,17 @@ class RosRobot:
         Returns:
             Force vector, newtons, or None when stale or not finite.
         """
-        return self.fresh("force", FEEDBACK_TIMEOUT_S)
+        wrench = self.wrench()
+        return None if wrench is None else wrench[:3]
+
+    def wrench(self) -> np.ndarray | None:
+        """Return the fresh tool wrench.
+
+        Returns:
+            ``[fx, fy, fz, tx, ty, tz]``, newtons and newton metres, or None
+            when stale or not finite.
+        """
+        return self.fresh("wrench", FEEDBACK_TIMEOUT_S)
 
     def speed_fraction(self) -> float | None:
         """Return the fresh driver speed scaling.

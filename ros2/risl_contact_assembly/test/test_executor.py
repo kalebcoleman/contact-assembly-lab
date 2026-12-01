@@ -13,8 +13,10 @@ from risl_contact_assembly.planner import (
     load_positions,
     load_structure,
     plan_assembly,
+    plan_pick_and_place,
 )
 from risl_contact_assembly.robot import RosRobot
+from risl_contact_assembly.setpoint import load_setpoint
 from risl_ur.custom_libraries.ik_solver import dh_params, forward_kinematics
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -93,6 +95,14 @@ class SimulatedRobot(RosRobot):
         tool_z_m = forward_kinematics(dh_params, self.joint_angles)[2, 3]
         contact_n = self.contact_force_n if tool_z_m < self.contact_below_z_m else 0.0
         return np.array([1.0, -2.0, 7.0 + contact_n])
+
+    def wrench(self) -> np.ndarray | None:
+        """Return the simulated force with zero torque.
+
+        Returns:
+            ``[fx, fy, fz, tx, ty, tz]``, newtons and newton metres.
+        """
+        return np.concatenate([self.force(), np.zeros(3)])
 
     def speed_fraction(self) -> float | None:
         """Return the simulated speed scaling.
@@ -235,6 +245,16 @@ def test_dry_run_commands_nothing(tmp_path: Path) -> None:
     assert run.tool_xyz() == pytest.approx(
         forward_kinematics(dh_params, START_JOINTS)[:3, 3]
     )
+    records = [json.loads(line) for line in run.step_log.read_text().splitlines()]
+    assert {record["run_label"] for record in records} == {"sim"}
+    assert [record["step"] for record in records] == [
+        step.label for step in run.plan.steps
+    ]
+    for record in records:
+        assert record["wrench"] is None
+        assert record["gripper_measured_mm"] is None
+        if record["commanded_xyz_m"] is not None:
+            assert record["position_error_mm"] < 0.05
 
 
 def test_confirmed_run_places_the_brick(tmp_path: Path) -> None:
@@ -248,8 +268,15 @@ def test_confirmed_run_places_the_brick(tmp_path: Path) -> None:
         step.label for step in run.plan.steps
     ]
     seat = run.plan.steps[6].moves[-1].pose[:3, 3]
-    assert records[6]["tool_xyz_m"] == pytest.approx(seat.tolist(), abs=1e-4)
-    assert records[3]["gripper_mm"] == pytest.approx(15.8)
+    assert records[6]["achieved_xyz_m"] == pytest.approx(seat.tolist(), abs=1e-4)
+    assert records[6]["commanded_xyz_m"] == pytest.approx(seat.tolist(), abs=1e-5)
+    assert records[6]["position_error_mm"] < 0.1
+    assert records[3]["gripper_measured_mm"] == pytest.approx(15.8)
+    assert records[3]["gripper_commanded_mm"] == pytest.approx(11.8)
+    assert records[3]["commanded_xyz_m"] is None
+    assert records[2]["wrench"] == pytest.approx([1.0, -2.0, 7.0, 0.0, 0.0, 0.0])
+    assert {record["run_label"] for record in records} == {"mock"}
+    assert [record["step_index"] for record in records] == list(range(1, STEPS + 1))
     assert max(record["peak_speed_m_s"] for record in records) <= 0.0505
     assert max(records[i]["peak_speed_m_s"] for i in (2, 6)) > 0.04
     assert run.tool_xyz()[2] == pytest.approx(run.plan.travel_z_m, abs=1e-4)
@@ -319,7 +346,9 @@ def test_seating_stops_at_the_force_cap_and_continues(tmp_path: Path) -> None:
     run.executor.confirm = confirm
     run.executor.run()
     records = [json.loads(line) for line in run.step_log.read_text().splitlines()]
-    assert seat_z_m + 0.002 < records[6]["tool_xyz_m"][2] < seat_z_m + 0.003
+    assert seat_z_m + 0.002 < records[6]["achieved_xyz_m"][2] < seat_z_m + 0.003
+    assert 2.0 < records[6]["position_error_mm"] < 3.0
+    assert {record["run_label"] for record in records} == {"real"}
     assert any("stopped at the force limit" in message for message in run.messages)
     assert run.robot.commands == ["238", "118", "238"]
     assert run.robot.cancels == 1
@@ -457,3 +486,49 @@ def test_camera_shifts_pickup_xy_within_its_limit() -> None:
         camera_pickups(robot, positions, ["single_0"])
     with pytest.raises(AbortError, match="no pose in base"):
         camera_pickups(robot, positions, ["tower_0"])
+
+
+@pytest.mark.parametrize("brick_width_mm", [15.8, 0.0])
+def test_setpoint_runs_the_full_sequence_or_stops_at_a_missed_grasp(
+    tmp_path: Path, brick_width_mm: float
+) -> None:
+    """The setpoint YAML drives the same guarded nine steps.
+
+    With a brick the run ends at travel height above the place; without one
+    it aborts at the grasp before lifting.
+    """
+    setpoint = load_setpoint(PACKAGE / "config" / "setpoint.yaml")
+    plan = plan_pick_and_place(
+        [setpoint.pick_place()], setpoint.motion, setpoint.safety
+    )
+    robot = SimulatedRobot()
+    robot.brick_width_mm = brick_width_mm
+    prompts: list[str] = []
+    step_log = tmp_path / "steps.jsonl"
+    executor = Executor(
+        robot,
+        setpoint,
+        plan,
+        execute=True,
+        auto_continue=False,
+        fake_hardware=True,
+        confirm=prompts.append,
+        log=lambda message: None,
+        step_log=str(step_log),
+    )
+    if brick_width_mm:
+        executor.run()
+        assert len(prompts) == STEPS
+        assert robot.commands == ["238", "118", "238"]
+        tool = forward_kinematics(dh_params, robot.joint_angles)[:3, 3]
+        assert tool == pytest.approx(
+            [*setpoint.place[:2, 3], plan.travel_z_m], abs=1e-4
+        )
+    else:
+        with pytest.raises(AbortError, match="grasp: gripper reports 11.8 mm"):
+            executor.run()
+        assert len(prompts) == 4
+    records = [json.loads(line) for line in step_log.read_text().splitlines()]
+    pick = next(record for record in records if record["step"].endswith("to pick"))
+    assert pick["commanded_xyz_m"] == pytest.approx([-0.45, -0.35, 0.0682])
+    assert pick["position_error_mm"] < 0.1

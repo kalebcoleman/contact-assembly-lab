@@ -67,6 +67,7 @@ def generate_launch_description() -> LaunchDescription:
             {
                 "positions_file": LaunchConfiguration("positions_file"),
                 "structure_file": LaunchConfiguration("structure_file"),
+                "setpoint_file": LaunchConfiguration("setpoint_file"),
                 "step_log": LaunchConfiguration("step_log"),
                 "execute": ParameterValue(
                     LaunchConfiguration("execute"), value_type=bool
@@ -140,7 +141,17 @@ def generate_launch_description() -> LaunchDescription:
                     [share, "structures", "three_bricks.json"]
                 ),
             ),
-            DeclareLaunchArgument("step_log", default_value=""),
+            DeclareLaunchArgument(
+                "setpoint_file",
+                default_value="",
+                description="Setpoint YAML: one pick and place instead of the "
+                "structure. See pick_place.launch.py.",
+            ),
+            DeclareLaunchArgument(
+                "step_log",
+                default_value="",
+                description="JSON Lines file for one record per step.",
+            ),
             DeclareLaunchArgument(
                 "viewer",
                 default_value="false",

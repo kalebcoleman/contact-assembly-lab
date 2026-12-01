@@ -3,13 +3,21 @@
 A dry run (the default) plans every move from the current joint angles and
 prints the result without commanding anything. ``execute`` is required for
 motion. Frames and units follow ``planner``.
+
+The optional step log gets one JSON line per step, labelled by ``run_label``:
+``sim`` for a dry run (achieved pose = the planned joints' forward
+kinematics, nothing commanded), ``mock`` on fake hardware, ``real`` on the
+robot. Poses are ``tool0`` in ``base``; achieved poses are forward kinematics
+of ``/joint_states``.
 """
 
 import json
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from signal import SIGINT, SIGTERM, default_int_handler, signal
+from time import time
 from typing import TypeVar
 
 import numpy as np
@@ -18,6 +26,7 @@ from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from risl_ur.custom_libraries.ik_solver import dh_params, forward_kinematics
+from scipy.spatial.transform import Rotation
 
 from risl_contact_assembly.motion import plan_move
 from risl_contact_assembly.planner import (
@@ -28,8 +37,10 @@ from risl_contact_assembly.planner import (
     load_positions,
     load_structure,
     plan_assembly,
+    plan_pick_and_place,
 )
 from risl_contact_assembly.robot import RosRobot
+from risl_contact_assembly.setpoint import Setpoint, load_setpoint
 
 STARTUP_TIMEOUT_S = 30.0
 PROGRAM_START_TIMEOUT_S = 300.0
@@ -117,7 +128,7 @@ class Executor:
     def __init__(
         self,
         robot: RosRobot,
-        positions: Positions,
+        positions: Positions | Setpoint,
         plan: Plan,
         *,
         execute: bool,
@@ -131,7 +142,7 @@ class Executor:
 
         Args:
             robot: Arm and gripper interface.
-            positions: Limits the plan was made with.
+            positions: Positions or setpoint whose limits the plan was made with.
             plan: Steps from ``plan_assembly``.
             execute: Command the robot. False plans and prints only.
             auto_continue: After one fully confirmed run, offer repeat runs
@@ -140,7 +151,8 @@ class Executor:
                 program and no force signal; both checks are skipped.
             confirm: Blocks until the operator approves the described action.
             log: Receives progress messages.
-            step_log: Optional JSON Lines file receiving one record per step.
+            step_log: Optional JSON Lines file receiving one record per step;
+                see ``write_step``.
         """
         self.robot = robot
         self.positions = positions
@@ -151,6 +163,8 @@ class Executor:
         self.confirm = confirm
         self.log = log
         self.step_log = step_log
+        self.run_label = "sim" if not execute else "mock" if fake_hardware else "real"
+        self.start_s = 0.0
 
     def read(
         self,
@@ -187,6 +201,7 @@ class Executor:
             AbortError: On any failed check, guard or timeout. Active motion is
                 cancelled first, also on Ctrl-C.
         """
+        self.start_s = self.robot.now()
         try:
             joints = self.read(
                 self.robot.joints,
@@ -222,6 +237,7 @@ class Executor:
                 )
 
             total_s = 0.0
+            planned_joints = []
             for index, step in enumerate(steps, start=1):
                 if step.moves:
                     step_s = 0.0
@@ -239,11 +255,16 @@ class Executor:
                         f"{step.expected_mm:.1f} mm"
                     )
                 self.log(f"{index:3d}. {step.label}: {detail}")
+                planned_joints.append(joints)
             self.log(
                 f"{len(steps)} steps, {total_s:.0f} s of motion, travel height "
                 f"z = {self.plan.travel_z_m:.3f} m; every move is reachable"
             )
             if not self.execute:
+                for index, (step, planned) in enumerate(
+                    zip(steps, planned_joints), start=1
+                ):
+                    self.write_step(index, step, planned, None, 0.0)
                 self.log("DRY RUN: nothing was commanded. Add execute:=true to move.")
                 return
 
@@ -275,7 +296,7 @@ class Executor:
                     if confirming:
                         self.confirm(f"[{index}/{len(steps)}] {step.label}")
                     self.log(f"[{index}/{len(steps)}] {step.label}")
-                    self.run_step(step)
+                    self.run_step(index, step)
                 self.log("assembly complete")
                 if not self.auto_continue:
                     return
@@ -290,10 +311,11 @@ class Executor:
                 self.robot.cancel()
             raise
 
-    def run_step(self, step: Step) -> None:
+    def run_step(self, index: int, step: Step) -> None:
         """Run one step: the gripper command or width check, then the moves.
 
         Args:
+            index: One-based step number, for the step log.
             step: Step to run.
 
         Raises:
@@ -330,18 +352,82 @@ class Executor:
                     f"{step.expected_mm:.1f} mm (missed or dropped brick?)"
                 )
         results = [self.move(step.label, move) for move in step.moves]
-        tool = forward_kinematics(
-            dh_params, self.read(self.robot.joints, "joint feedback lost")
+        self.write_step(
+            index,
+            step,
+            self.read(self.robot.joints, "joint feedback lost"),
+            width,
+            max([0.0, *results]),
         )
-        if self.step_log:
-            record = {
-                "step": step.label,
-                "tool_xyz_m": np.round(tool[:3, 3], 5).tolist(),
-                "peak_speed_m_s": round(max([0.0, *results]), 4),
-                "gripper_mm": width,
-            }
-            with Path(self.step_log).open("a", encoding="utf-8") as log_file:
-                log_file.write(json.dumps(record) + "\n")
+
+    def write_step(
+        self,
+        index: int,
+        step: Step,
+        joints: np.ndarray,
+        gripper_measured_mm: float | None,
+        peak_speed_m_s: float,
+    ) -> None:
+        """Append one step record to the step log, if there is one.
+
+        One record format serves dry runs and executed runs so their logs can
+        be compared with ``compare_step_logs``. Keys: ``run_label``,
+        ``step_index``, ``step``, ``time_unix_s``, ``elapsed_s``,
+        ``commanded_xyz_m`` / ``commanded_rpy_deg`` (the step's last move
+        target, null for gripper steps), ``achieved_xyz_m`` /
+        ``achieved_rpy_deg``, ``position_error_mm`` (achieved minus commanded,
+        null for gripper steps), ``wrench`` (``[fx, fy, fz, tx, ty, tz]`` in
+        N and N m from ``/force_torque_sensor_broadcaster/wrench``, null when
+        unavailable or in a dry run), ``gripper_commanded_mm``,
+        ``gripper_expected_mm``, ``gripper_measured_mm`` and
+        ``peak_speed_m_s``. Angles are ``rpy_deg`` as in ``planner``.
+
+        Args:
+            index: One-based step number.
+            step: The step.
+            joints: Joint angles after the step, radians: measured, or planned
+                in a dry run.
+            gripper_measured_mm: Width the gripper reported, or None.
+            peak_speed_m_s: Peak measured tool speed; zero in a dry run.
+        """
+        if not self.step_log:
+            return
+        achieved = forward_kinematics(dh_params, joints)
+        commanded = step.moves[-1].pose if step.moves else None
+        wrench = self.robot.wrench() if self.execute else None
+        record = {
+            "run_label": self.run_label,
+            "step_index": index,
+            "step": step.label,
+            "time_unix_s": round(time(), 3),
+            "elapsed_s": round(self.robot.now() - self.start_s, 3),
+            "commanded_xyz_m": None
+            if commanded is None
+            else np.round(commanded[:3, 3], 5).tolist(),
+            "commanded_rpy_deg": None
+            if commanded is None
+            else np.round(
+                Rotation.from_matrix(commanded[:3, :3]).as_euler("xyz", degrees=True),
+                3,
+            ).tolist(),
+            "achieved_xyz_m": np.round(achieved[:3, 3], 5).tolist(),
+            "achieved_rpy_deg": np.round(
+                Rotation.from_matrix(achieved[:3, :3]).as_euler("xyz", degrees=True),
+                3,
+            ).tolist(),
+            "position_error_mm": None
+            if commanded is None
+            else round(
+                float(np.linalg.norm(achieved[:3, 3] - commanded[:3, 3])) * 1000, 2
+            ),
+            "wrench": None if wrench is None else np.round(wrench, 3).tolist(),
+            "gripper_commanded_mm": step.gripper_mm,
+            "gripper_expected_mm": step.expected_mm,
+            "gripper_measured_mm": gripper_measured_mm,
+            "peak_speed_m_s": round(peak_speed_m_s, 4),
+        }
+        with Path(self.step_log).open("a", encoding="utf-8") as log_file:
+            log_file.write(json.dumps(record) + "\n")
 
     def move(self, label: str, move: Move) -> float:
         """Execute one straight-line move under feedback guards.
@@ -446,8 +532,11 @@ class Executor:
 def main(args: list[str] | None = None) -> None:
     """Run the executor node.
 
-    Parameters: ``positions_file``, ``structure_file``, ``execute`` (default
-    false), ``auto_continue``, ``fake_hardware``, ``camera`` and ``step_log``.
+    Parameters: ``positions_file``, ``structure_file``, ``setpoint_file``,
+    ``execute`` (default false), ``auto_continue``, ``fake_hardware``,
+    ``camera`` and ``step_log``. A non-empty ``setpoint_file`` runs its single
+    pick and place instead of the structure; its step log defaults to
+    ``setpoint-steps-<local time>.jsonl`` in the working directory.
 
     Args:
         args: ROS arguments.
@@ -468,23 +557,43 @@ def main(args: list[str] | None = None) -> None:
     structure_file = node.declare_parameter(
         "structure_file", str(share / "structures" / "three_bricks.json")
     ).value
+    setpoint_file = node.declare_parameter("setpoint_file", "").value
     execute = node.declare_parameter("execute", False).value
+    camera = node.declare_parameter("camera", False).value
+    step_log = node.declare_parameter("step_log", "").value
     robot = RosRobot(node, commands=execute)
     try:
-        positions = load_positions(positions_file)
-        structure = load_structure(structure_file)
-        if node.declare_parameter("camera", False).value:
-            positions = camera_pickups(robot, positions, structure["part_names"])
+        if setpoint_file:
+            if camera:
+                raise ValueError(
+                    "setpoint_file uses taught poses; camera:=true is not allowed"
+                )
+            limits = load_setpoint(setpoint_file)
+            plan = plan_pick_and_place(
+                [limits.pick_place()], limits.motion, limits.safety
+            )
+            step_log = step_log or (
+                f"setpoint-steps-{datetime.now().strftime('%Y%m%d-%H%M%S')}.jsonl"
+            )
+            node.get_logger().info(
+                f"setpoint {setpoint_file}; step log {Path(step_log).resolve()}"
+            )
+        else:
+            limits = load_positions(positions_file)
+            structure = load_structure(structure_file)
+            if camera:
+                limits = camera_pickups(robot, limits, structure["part_names"])
+            plan = plan_assembly(structure, limits)
         Executor(
             robot,
-            positions,
-            plan_assembly(structure, positions),
+            limits,
+            plan,
             execute=execute,
             auto_continue=node.declare_parameter("auto_continue", False).value,
             fake_hardware=node.declare_parameter("fake_hardware", False).value,
             confirm=confirm_on_terminal,
             log=node.get_logger().info,
-            step_log=node.declare_parameter("step_log", "").value,
+            step_log=step_log,
         ).run()
     except (AbortError, ValueError, KeyboardInterrupt) as stop:
         node.get_logger().error(f"ABORTED: {str(stop) or 'interrupted'}")
