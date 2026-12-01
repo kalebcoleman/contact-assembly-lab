@@ -18,3 +18,10 @@ ty.toml
 /experiments/rise_dual_ur5e.py
 /experiments/tests/
 /scripts/run_rise_lab.sh
+
+# Editor settings
+.vscode/
+
+# Large media: published as Release assets, not tracked
+experiments/*/docs/evidence/*.mp4
+docs/media/dog_breakage_on.gif
