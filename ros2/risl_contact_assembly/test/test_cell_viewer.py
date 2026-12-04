@@ -100,20 +100,20 @@ def test_reaching_into_the_table_is_reported(viewer: ModuleType) -> None:
     assert all(robot != "base_link_inertia" for robot, _ in pairs)
 
 
-def test_demo_positions_sit_on_the_cell_table() -> None:
-    """The example pickups put the fingertips just above the cell's tabletop."""
+def test_demo_positions_sit_on_max_table_plane() -> None:
+    """The example pickups put the fingertips just above ``base`` z = 0."""
     positions = load_positions(PACKAGE / "config" / "demo_positions.yaml")
     # Flange height minus the 0.1506 m fingertip reach at a 15.8 mm opening.
     fingertip_z = positions.pickups["tower_0"][2, 3] - 0.1506
-    assert -0.0855 < fingertip_z < -0.0855 + 0.005
+    assert 0.0 < fingertip_z < 0.005
 
 
 @pytest.mark.parametrize(
     ("bench_z_m", "expected_pairs"),
     [
-        (0.0, set()),
+        (0.0855, set()),
         (
-            0.02,
+            0.1055,
             {
                 ("rg2_left_finger", "imported_PANEL_B2F52AEB2A0D_804849_271"),
                 ("rg2_right_finger", "imported_PANEL_B2F52AEB2A0D_804849_271"),
@@ -165,7 +165,7 @@ def test_viewer_reports_fingers_in_a_raised_table(
         ] * len(expected_pairs)
         # The drawn baseplate rests on the tabletop under the taught poses.
         plate_top_z = node.data.mocap_pos[node.model.body("baseplate").mocapid[0]][2]
-        assert plate_top_z - 0.0032 == pytest.approx(-0.0855, abs=0.001)
+        assert plate_top_z - 0.0032 == pytest.approx(0.0, abs=0.001)
         node.destroy_node()
     finally:
         rclpy.shutdown()

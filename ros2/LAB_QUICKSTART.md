@@ -145,15 +145,17 @@ whenever the arm or gripper body comes within 10 mm of the cell or a finger
 touches it, prints a summary at the end and exits with status 1 if there was
 any. `contact_report:=<file>` saves the summary.
 
-The bench pose comes from the lab's Isaac twin CAD, not from a measurement.
-Check two things before trusting a clean report:
+The bench comes from the lab's Isaac twin CAD, which puts the tabletop
+85.5 mm below the robot base. Max Gao's code puts the table plane at `base`
+z = 0, so the viewer raises the bench by default
+(`bench_offset_m:="[0.0, 0.0, 0.0855]"`). Check two things before trusting a
+clean report:
 
 - The green baseplate (drawn from your recorded poses) must rest on the
-  tabletop. The CAD puts the tabletop 85.5 mm below the robot base. If the
-  plate floats or sinks, correct it with `bench_offset_m:="[0.0, 0.0, <dz>]"`.
+  tabletop. If it floats or sinks, change the z of `bench_offset_m`.
 - The robot rides the Vention linear axis and the CAD has it mid-rail. With
   the carriage `d` metres along `base` +X from there, pass
-  `bench_offset_m:="[<-d>, 0.0, 0.0]"`.
+  `bench_offset_m:="[<-d>, 0.0, 0.0855]"`.
 
 Each Vention part is a bounding box, the RG2 is schematic and the carried
 brick is not drawn.
