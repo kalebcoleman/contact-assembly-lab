@@ -131,3 +131,27 @@ def test_mock_viewer_launch_is_pinned_to_fake_hardware() -> None:
         if isinstance(entity, DeclareLaunchArgument)
     }["viewer"].default_value
     assert perform_substitutions(context, viewer_default) == "false"
+
+
+def test_pick_place_launch_defaults_to_the_setpoint_yaml() -> None:
+    """``pick_place.launch.py`` only sets the setpoint; ``robot_ip`` stays required."""
+    entities = launch_entities("pick_place.launch.py")
+    arguments = {
+        entity.name: entity
+        for entity in entities
+        if isinstance(entity, DeclareLaunchArgument)
+    }
+    assert arguments.keys() == {"robot_ip", "setpoint_file"}
+    assert arguments["robot_ip"].default_value is None
+    default = perform_substitutions(
+        LaunchContext(), arguments["setpoint_file"].default_value
+    )
+    assert default.endswith("config/setpoint.yaml")
+    (include,) = [
+        entity for entity in entities if isinstance(entity, IncludeLaunchDescription)
+    ]
+    assert {name for name, _ in include.launch_arguments} == {
+        "robot_ip",
+        "setpoint_file",
+        "positions_file",
+    }

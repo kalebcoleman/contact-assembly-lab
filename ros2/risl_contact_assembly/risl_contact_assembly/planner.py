@@ -415,12 +415,129 @@ def place_poses(structure: dict[str, list], positions: Positions) -> list[np.nda
     return poses
 
 
-def plan_assembly(structure: dict[str, list], positions: Positions) -> Plan:
-    """Plan the pick and place of every brick, in build order.
+@dataclass(frozen=True)
+class PickPlace:
+    """One brick moved from a pick pose to a place pose.
+
+    ``pick`` and ``place`` are ``T_base_tool0`` gripping the brick. Widths are
+    millimetres: ``open_mm`` is commanded and expected open,
+    ``grasp_command_mm`` is commanded to grasp and ``held_mm`` is the width the
+    gripper must report while holding the brick.
+    """
+
+    name: str
+    pick: np.ndarray
+    place: np.ndarray
+    open_mm: float
+    grasp_command_mm: float
+    held_mm: float
+
+
+def plan_pick_and_place(
+    pick_places: list[PickPlace], motion: Motion, safety: Safety
+) -> Plan:
+    """Plan the pick and place of every brick, in order.
 
     Every sideways move happens at one travel height; every approach and
     retreat is a vertical line in ``base``. The last ``contact_zone_m`` above
-    each pick and place runs at the contact speed.
+    each pick and place runs at the contact speed. The place pushes at most
+    ``safety.press_overtravel_m`` below the place pose and stops at
+    ``safety.press_force_n``.
+
+    Args:
+        pick_places: Bricks in build order.
+        motion: Speeds and heights.
+        safety: Workspace box, tilt and press limits.
+
+    Returns:
+        Nine steps per brick and the travel height.
+
+    Raises:
+        ValueError: If any target leaves the workspace box or tilts the tool
+            beyond ``safety.max_tilt_deg``.
+    """
+    travel_z_m = (
+        max(pose[2, 3] for item in pick_places for pose in (item.pick, item.place))
+        + motion.travel_clearance_m
+    )
+    steps: list[Step] = []
+    for item in pick_places:
+        name = item.name
+        above_pick, near_pick, above_place, near_place, seat = (
+            item.pick.copy(),
+            item.pick.copy(),
+            item.place.copy(),
+            item.place.copy(),
+            item.place.copy(),
+        )
+        above_pick[2, 3] = above_place[2, 3] = travel_z_m
+        near_pick[2, 3] += motion.contact_zone_m
+        near_place[2, 3] += motion.contact_zone_m
+        seat[2, 3] -= safety.press_overtravel_m
+        travel, contact = motion.travel_speed_m_s, motion.contact_speed_m_s
+        steps += [
+            Step(
+                f"{name}: open gripper",
+                gripper_mm=item.open_mm,
+                expected_mm=item.open_mm,
+            ),
+            Step(f"{name}: move above pick", moves=(Move(above_pick, travel),)),
+            Step(
+                f"{name}: descend to pick",
+                moves=(Move(near_pick, travel), Move(item.pick, contact, "guard")),
+            ),
+            Step(
+                f"{name}: grasp",
+                gripper_mm=item.grasp_command_mm,
+                expected_mm=item.held_mm,
+            ),
+            Step(
+                f"{name}: lift",
+                moves=(Move(near_pick, contact), Move(above_pick, travel)),
+            ),
+            Step(
+                f"{name}: move above place",
+                moves=(Move(above_place, travel),),
+                expected_mm=item.held_mm,
+            ),
+            Step(
+                f"{name}: descend and seat",
+                moves=(Move(near_place, travel), Move(seat, contact, "seat")),
+                expected_mm=item.held_mm,
+            ),
+            Step(
+                f"{name}: release",
+                gripper_mm=item.open_mm,
+                expected_mm=item.open_mm,
+            ),
+            Step(
+                f"{name}: retreat",
+                moves=(Move(near_place, contact), Move(above_place, travel)),
+            ),
+        ]
+    for step in steps:
+        for move in step.moves:
+            position = move.pose[:3, 3]
+            if np.any(position < safety.workspace_min_m) or np.any(
+                position > safety.workspace_max_m
+            ):
+                raise ValueError(
+                    f"{step.label}: target {np.round(position, 4).tolist()} m is "
+                    "outside the workspace box"
+                )
+            tilt_deg = np.degrees(np.arccos(np.clip(-move.pose[2, 2], -1.0, 1.0)))
+            if tilt_deg > safety.max_tilt_deg:
+                raise ValueError(
+                    f"{step.label}: tool tilted {tilt_deg:.1f} deg from straight down"
+                )
+    return Plan(steps, travel_z_m)
+
+
+def plan_assembly(structure: dict[str, list], positions: Positions) -> Plan:
+    """Plan the pick and place of every brick of a structure, in build order.
+
+    Grasp widths follow from each brick's short side; see
+    ``plan_pick_and_place`` for the path.
 
     Args:
         structure: Document from ``load_structure``.
@@ -430,16 +547,14 @@ def plan_assembly(structure: dict[str, list], positions: Positions) -> Plan:
         Nine steps per brick and the travel height.
 
     Raises:
-        ValueError: If any target leaves the workspace box or tilts the tool
-            beyond ``safety.max_tilt_deg``.
+        ValueError: If an opening exceeds the gripper, any target leaves the
+            workspace box or tilts the tool beyond ``safety.max_tilt_deg``.
     """
-    motion = positions.motion
-    picks = [positions.pickups[name] for name in structure["part_names"]]
-    places = place_poses(structure, positions)
-    travel_z_m = max(pose[2, 3] for pose in picks + places) + motion.travel_clearance_m
-    steps: list[Step] = []
-    for name, size, pick, place in zip(
-        structure["part_names"], structure["brick_dimensions"], picks, places
+    pick_places: list[PickPlace] = []
+    for name, size, place in zip(
+        structure["part_names"],
+        structure["brick_dimensions"],
+        place_poses(structure, positions),
     ):
         grasp_mm = (
             min(size[:2]) * STUD_PITCH_M * 1000
@@ -449,63 +564,14 @@ def plan_assembly(structure: dict[str, list], positions: Positions) -> Plan:
         open_mm = grasp_mm + 2 * positions.gripper.clearance_mm
         if open_mm > GRIPPER_MAX_WIDTH_MM:
             raise ValueError(f"{name}: opening {open_mm:.1f} mm exceeds the gripper")
-        above_pick, near_pick, above_place, near_place, seat = (
-            pick.copy(),
-            pick.copy(),
-            place.copy(),
-            place.copy(),
-            place.copy(),
+        pick_places.append(
+            PickPlace(
+                name,
+                positions.pickups[name],
+                place,
+                open_mm,
+                grasp_mm - GRASP_SQUEEZE_MM,
+                grasp_mm,
+            )
         )
-        above_pick[2, 3] = above_place[2, 3] = travel_z_m
-        near_pick[2, 3] += motion.contact_zone_m
-        near_place[2, 3] += motion.contact_zone_m
-        seat[2, 3] -= positions.safety.press_overtravel_m
-        travel, contact = motion.travel_speed_m_s, motion.contact_speed_m_s
-        steps += [
-            Step(f"{name}: open gripper", gripper_mm=open_mm, expected_mm=open_mm),
-            Step(f"{name}: move above pick", moves=(Move(above_pick, travel),)),
-            Step(
-                f"{name}: descend to pick",
-                moves=(Move(near_pick, travel), Move(pick, contact, "guard")),
-            ),
-            Step(
-                f"{name}: grasp",
-                gripper_mm=grasp_mm - GRASP_SQUEEZE_MM,
-                expected_mm=grasp_mm,
-            ),
-            Step(
-                f"{name}: lift",
-                moves=(Move(near_pick, contact), Move(above_pick, travel)),
-            ),
-            Step(
-                f"{name}: move above place",
-                moves=(Move(above_place, travel),),
-                expected_mm=grasp_mm,
-            ),
-            Step(
-                f"{name}: descend and seat",
-                moves=(Move(near_place, travel), Move(seat, contact, "seat")),
-                expected_mm=grasp_mm,
-            ),
-            Step(f"{name}: release", gripper_mm=open_mm, expected_mm=open_mm),
-            Step(
-                f"{name}: retreat",
-                moves=(Move(near_place, contact), Move(above_place, travel)),
-            ),
-        ]
-    for step in steps:
-        for move in step.moves:
-            position = move.pose[:3, 3]
-            if np.any(position < positions.safety.workspace_min_m) or np.any(
-                position > positions.safety.workspace_max_m
-            ):
-                raise ValueError(
-                    f"{step.label}: target {np.round(position, 4).tolist()} m is "
-                    "outside the workspace box"
-                )
-            tilt_deg = np.degrees(np.arccos(np.clip(-move.pose[2, 2], -1.0, 1.0)))
-            if tilt_deg > positions.safety.max_tilt_deg:
-                raise ValueError(
-                    f"{step.label}: tool tilted {tilt_deg:.1f} deg from straight down"
-                )
-    return Plan(steps, travel_z_m)
+    return plan_pick_and_place(pick_places, positions.motion, positions.safety)

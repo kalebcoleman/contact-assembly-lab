@@ -31,6 +31,8 @@ setup(
             "record_poses = risl_contact_assembly.record_poses:main",
             "fake_gripper = risl_contact_assembly.fake_gripper:main",
             "cell_viewer = risl_contact_assembly.cell_viewer:main",
+            "compare_step_logs = risl_contact_assembly.compare_step_logs:main",
+            "read_tcp_pose = risl_contact_assembly.read_tcp_pose:main",
         ],
     },
 )

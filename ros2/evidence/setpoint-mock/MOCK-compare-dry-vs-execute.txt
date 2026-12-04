@@ -1,0 +1,11 @@
+reference: plan, other: mock
+step                                      err ref  err oth          achieved oth - ref xyz mm  d grip  |F| ref  |F| oth
+brick: open gripper                             -        -                    [0.0, 0.0, 0.0]       -        -        -
+brick: move above pick                       0.00     0.00                    [0.0, 0.0, 0.0]       -        -        -
+brick: descend to pick                       0.00     0.00                    [0.0, 0.0, 0.0]       -        -        -
+brick: grasp                                    -        -                    [0.0, 0.0, 0.0]       -        -        -
+brick: lift                                  0.00     0.00                    [0.0, 0.0, 0.0]       -        -        -
+brick: move above place                      0.00     0.00                    [0.0, 0.0, 0.0]       -        -        -
+brick: descend and seat                      0.00     0.00                    [0.0, 0.0, 0.0]       -        -        -
+brick: release                                  -        -                    [0.0, 0.0, 0.0]       -        -        -
+brick: retreat                               0.00     0.00                    [0.0, 0.0, 0.0]       -        -        -
